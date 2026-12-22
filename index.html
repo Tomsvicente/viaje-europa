@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Viaje por Europa</title>
-<meta name="claude:search" content="App de viaje para el celular con itinerario por día y por país, notas y lugares que se abren en el mapa. Se cargan días, apuntes y direcciones, y se pasan de un teléfono a otro con un archivo o un texto. Arriba tiene cuatro azulejos ilustrados, uno por etapa. También: planificador de viaje, travel planner, itinerario.">
+<meta name="claude:search" content="App de viaje para el celular con itinerario por día y por país, notas, lugares que se abren en Google Maps y un mapa del recorrido. Se cargan días, apuntes y direcciones, y se pasan de un teléfono a otro con un archivo o un texto. Arriba tiene cuatro azulejos ilustrados, uno por etapa. También: planificador de viaje, travel planner, itinerario.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -67,7 +67,7 @@ input,select,textarea{width:100%;min-height:46px;border:1px solid var(--line);bo
 textarea{min-height:130px;resize:vertical;line-height:1.45}
 #q{margin-bottom:12px}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:2}
-nav div{display:grid;grid-template-columns:repeat(4,1fr);max-width:760px;margin:auto}
+nav div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:760px;margin:auto}
 nav button{padding:8px 2px 9px;color:var(--soft);font-size:14px;line-height:1.2}
 nav svg{display:block;margin:0 auto 3px;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 nav button[aria-current=page]{color:var(--link);font-weight:700}
@@ -81,6 +81,12 @@ dialog form{min-height:100%;display:flex;flex-direction:column}
 label{display:grid;gap:5px;font-weight:600}
 label small{font-weight:400;color:var(--soft);font-size:14px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#map{display:block;width:100%;border-radius:10px;background:var(--sea);--sea:light-dark(#bcd6fb,#10255a);--land:light-dark(#fff,#2b3c74);--edge:light-dark(#b9c4e2,#10255a)}
+#map text{font:600 15px Gabarito,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+#map .num{font-weight:700;font-size:14px;stroke:none;fill:var(--n);text-anchor:middle}
+#map g[data-go]{cursor:pointer}
+.stop{display:grid;grid-template-columns:36px 1fr;gap:12px;width:100%;text-align:left;align-items:center;padding:11px 0}
+.stop i{font-style:normal;font-weight:700;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:var(--c-ink)}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));max-width:520px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;z-index:3}
 #toast button{font-weight:700;text-decoration:underline}
 [hidden]{display:none!important}
@@ -96,6 +102,7 @@ label small{font-weight:400;color:var(--soft);font-size:14px}
 <nav aria-label="Secciones"><div id="nav"></div></nav>
 <div id="toast" role="status" hidden><span id="tt"></span><button id="tb" type="button">Deshacer</button></div>
 <dialog id="dlg" aria-labelledby="dt"><form id="form" novalidate autocomplete="off"></form></dialog>
+<script src="mapa.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), KEY='viaje-europa-v1', NOW=()=>Date.now();
@@ -219,7 +226,7 @@ const sname=id=>{const s=get(id);if(!s)return'';const same=stages().filter(x=>x.
 
 // ---------- pantallas ----------
 let ui={tab:'days',st:'',q:''},open=new Set();
-const NAV=[['days','Itinerario','<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>'],['notes','Notas','<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>'],['places','Lugares','<path d="M12 21s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12z"/><circle cx="12" cy="9" r="2.500"/>'],['data','Compartir','<path d="M12 3v12M8 7l4-4 4 4M5 13v7h14v-7"/>']];
+const NAV=[['days','Itinerario','<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>'],['map','Mapa','<path d="M9 4L3 6.500v13L9 17l6 3 6-2.500v-13L15 7zM9 4v13M15 7v13"/>'],['notes','Notas','<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>'],['places','Lugares','<path d="M12 21s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12z"/><circle cx="12" cy="9" r="2.500"/>'],['data','Compartir','<path d="M12 3v12M8 7l4-4 4 4M5 13v7h14v-7"/>']];
 const TYPES=['Visita','Alojamiento','Comida','Transporte','Otro'];
 const dlabel=d=>d.date?`${WD[loc(d.date).getDay()]} ${loc(d.date).getDate()} ${MO[loc(d.date).getMonth()]}`:'Sin fecha';
 const rich=s=>esc(s).replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
@@ -245,6 +252,74 @@ function vDays(){
     const lines=d.plan.split('\n').filter(x=>x.trim()).length;
     const c=[lines&&(lines+(lines>1?' planes':' plan')),ns.length&&(ns.length+(ns.length>1?' notas':' nota')),ps.length&&(ps.length+(ps.length>1?' lugares':' lugar'))].filter(Boolean).join(', ');
     return`<div class="it day${d.date===today?' now':''}"><button aria-expanded="${o}" data-open="${d.id}"><span class="dt" style="${paint(d.s)}">${dd?`${WD[dd.getDay()]}<b>${dd.getDate()}</b>${MO[dd.getMonth()]}`:'<b>?</b>sin fecha'}</span><span><span class="t">${esc(d.city||sname(d.s)||'País sin elegir')}</span><br><span class="s">${esc([d.city&&sname(d.s),c||'Nada cargado'].filter(Boolean).join(' · '))}</span></span></button>${o?`<div class="in">${plan(d.plan)}${ps.map(p=>`<div><p class="t">${pin(p)}</p><p class="s">${esc(p.type)}</p><div class="row" style="margin-top:6px">${maps(p)}</div></div>`).join('')}${ns.map(n=>`<div><p class="t">${esc(n.n)}</p><p class="body" style="white-space:pre-wrap;overflow-wrap:anywhere">${rich(n.body)}</p>${n.link&&isUrl(n.link)?`<p style="overflow-wrap:anywhere">${rich(n.link.trim())}</p>`:''}</div>`).join('')}<div class="row"><button class="btn" data-ed="${d.id}">Editar día</button><button class="btn alt" data-new="note" data-d="${d.id}">Sumar nota</button><button class="btn alt" data-new="place" data-d="${d.id}">Sumar lugar</button></div></div>`:''}</div>`}).join('');
+}
+// ---------- mapa ----------
+// El recorrido sale de la ciudad de cada día cargado en este teléfono.
+const cities={};
+for(const c in MAPA.ciudades)for(const x of MAPA.ciudades[c].split('|')){const[n,a,b]=x.split(':');cities[n]=[+a,+b,c]}
+const flat=s=>norm(s).replace(/[^a-z0-9]+/g,' ').trim();
+const land=MAPA.paises.map(([c,t])=>[c,t.split(';').map(r=>{const v=r.split(' ').map(Number),o=[];let x=0,y=0;for(let i=0;i<v.length;i+=2)o.push([(x+=v[i])/100,(y+=v[i+1])/100]);return o})]);
+const find=t=>cities[flat(t)]?[{n:t.trim(),p:cities[flat(t)]}]:null;
+function locate(t){
+  const w=find(t);if(w)return{ok:w,no:[]};
+  const ok=[],no=[];
+  for(const x of t.split(/\s+(?:y|e|a)\s+|\s*(?:[,;/+&()]|->|→|\s-\s)\s*/i).filter(x=>x&&x.trim())){const f=find(x);f?ok.push(...f):no.push(x.trim())}
+  return{ok,no};
+}
+function route(){
+  const stops=[],miss=new Set();let last=null;
+  for(const d of days()){
+    if(!d.city||!d.date)continue;
+    const{ok,no}=locate(d.city);no.forEach(x=>miss.add(x));
+    if(!ok.length)continue;
+    const key=ok.map(o=>flat(o.n)).join('|')+'·'+d.s;
+    if(last&&last.key===key){last.stops.forEach(s=>s.to=d.date);continue}
+    last={key,stops:ok.map(o=>({...o,s:d.s,from:d.date,to:d.date,day:d.id}))};
+    stops.push(...last.stops);
+  }
+  return{stops,miss:[...miss]};
+}
+const span=s=>{const a=loc(s.from),b=loc(s.to);return s.from===s.to?`${a.getDate()} ${MO[a.getMonth()]}`:a.getMonth()===b.getMonth()?`${a.getDate()} al ${b.getDate()} ${MO[b.getMonth()]}`:`${a.getDate()} ${MO[a.getMonth()]} al ${b.getDate()} ${MO[b.getMonth()]}`};
+const my=y=>Math.log(Math.tan(Math.PI/4+y*Math.PI/360))*180/Math.PI;
+function drawMap(stops){
+  const focus=ui.st?stops.filter(s=>s.s===ui.st):stops,W=Math.max(260,$('main').clientWidth-32),H=Math.round(Math.min(W*.95,560));
+  const xs=focus.map(s=>s.p[0]),ys=focus.map(s=>my(s.p[1]));
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const k=Math.min((W-110)/Math.max(x1-x0,1.6),(H-110)/Math.max(y1-y0,1.6));
+  const X=x=>W/2+(x-(x0+x1)/2)*k,Y=y=>H/2-(my(y)-(y0+y1)/2)*k,f=n=>n.toFixed(1);
+  const tint={};for(const s of stops)if(s.s)tint[s.p[2]]??=COL[look(s.s)][0];
+  let g=land.map(([c,ps])=>`<path fill="${tint[c]||'var(--land)'}"${tint[c]?' fill-opacity=".55"':''} stroke="var(--edge)" d="${ps.map(r=>'M'+r.map(([x,y])=>f(X(x))+' '+f(Y(y))).join('L')+'z').join('')}"/>`).join('');
+  g=`<rect width="${W}" height="${H}" fill="var(--sea)"/>`+land.map(([c,ps])=>tint[c]?`<path fill="var(--land)" d="${ps.map(r=>'M'+r.map(([x,y])=>f(X(x))+' '+f(Y(y))).join('L')+'z').join('')}"/>`:'').join('')+g;
+  // tramos: curvas con la flecha en el medio
+  for(let i=1;i<stops.length;i++){
+    const a=stops[i-1],b=stops[i],ax=X(a.p[0]),ay=Y(a.p[1]),bx=X(b.p[0]),by=Y(b.p[1]),L=Math.hypot(bx-ax,by-ay);if(L<3)continue;
+    const cx=(ax+bx)/2+(by-ay)*.16,cy=(ay+by)/2-(bx-ax)*.16,mx=(ax+2*cx+bx)/4,mz=(ay+2*cy+by)/4,an=Math.atan2(by-ay,bx-ax)*180/Math.PI;
+    g+=`<path d="M${f(ax)} ${f(ay)}Q${f(cx)} ${f(cy)} ${f(bx)} ${f(by)}" fill="none" stroke="var(--ink)" stroke-width="2.500"/>`;
+    if(L>44)g+=`<path d="M-6-6L6 0-6 6z" fill="var(--ink)" transform="translate(${f(mx)} ${f(mz)}) rotate(${f(an)})"/>`;
+  }
+  // paradas: las que caen en el mismo punto comparten marca
+  const pins=[];
+  stops.forEach((s,i)=>{const x=X(s.p[0]),y=Y(s.p[1]),q=pins.find(q=>Math.hypot(q.x-x,q.y-y)<24);
+    if(q){q.i.push(i+1);if(!q.n.includes(s.n))q.n.push(s.n)}else pins.push({x,y,i:[i+1],n:[s.n],s})});
+  const boxes=pins.map(q=>{q.t=q.i.join(', ');q.w=Math.max(28,q.t.length*8+12);return[q.x-q.w/2,q.y-14,q.w,28]});
+  const hits=(a,b)=>a[0]<b[0]+b[2]&&b[0]<a[0]+a[2]&&a[1]<b[1]+b[3]&&b[1]<a[1]+a[3];
+  for(const q of pins){
+    if(q.x<-20||q.x>W+20||q.y<-20||q.y>H+20)continue;
+    const t=q.n.join(' y '),tw=t.length*8.2+4,h=q.w/2+5;
+    const opts=[[q.x+h,q.y-10],[q.x-h-tw,q.y-10],[q.x-tw/2,q.y+16],[q.x-tw/2,q.y-37]].map(([x,y])=>[x,y,tw,21]);
+    const inside=o=>o[0]>=4&&o[0]+o[2]<=W-4&&o[1]>=2&&o[1]+21<=H-2;
+    const o=opts.find(o=>inside(o)&&!boxes.some(b=>hits(o,b)))||opts.find(inside)||opts[2];boxes.push(o);
+    const c=COL[look(q.s.s)]||COL[4];
+    g+=`<g data-go="${q.s.day}"><rect x="${f(q.x-q.w/2)}" y="${f(q.y-14)}" width="${q.w}" height="28" rx="14" fill="${q.s.s?c[0]:COL[4][0]}" stroke="#fff" stroke-width="2.500"/><text class="num" style="--n:${q.s.s?c[1]:'#fff'}" x="${f(q.x)}" y="${f(q.y+5)}">${q.t}</text><text x="${f(o[0]+2)}" y="${f(o[1]+15)}">${esc(t)}</text></g>`;
+  }
+  return`<svg id="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa del recorrido: ${esc(stops.map(s=>s.n).join(', '))}">${g}</svg>`;
+}
+function vMap(){
+  const{stops,miss}=route(),l=ui.st?stops.filter(s=>s.s===ui.st):stops;
+  const head=`<div class="top"><h2>${ui.st?'Mapa de '+esc(sname(ui.st)):'El recorrido'}</h2>${ui.st?`<button class="btn alt" data-st="${ui.st}">Ver todo</button>`:''}</div>`;
+  const lost=miss.length?`<p class="s" style="margin:12px 0">No ubiqué en el mapa: ${esc(miss.join(', '))}. Fijate que en el día figure el nombre de la ciudad.</p>`:'';
+  if(!l.length)return head+`<div class="empty"><p>${ui.st?'Esta etapa todavía no tiene ciudades.':'El mapa se dibuja solo con la ciudad de cada día. Todavía no hay ninguna cargada.'}</p><button class="btn" data-tab="days">Ir al itinerario</button></div>`+lost;
+  return head+drawMap(stops)+lost+`<div style="margin-top:14px">${stops.map((s,i)=>ui.st&&s.s!==ui.st?'':`<div class="it"><button class="stop" data-go="${s.day}"><i style="${paint(s.s)||'--c:#53608a;--c-ink:#fff'}">${i+1}</i><span><span class="t">${esc(s.n)}</span><br><span class="s">${esc([span(s),sname(s.s)].filter(Boolean).join(' · '))}</span></span></button></div>`).join('')}</div><p class="s" style="margin-top:12px">Las líneas marcan el orden, no el camino real. Tocá un país arriba para acercarte. Ciudades: GeoNames.</p>`;
 }
 function vList(k){
   const note=k==='note',tot=all(k),l=tot.filter(hit).sort((a,b)=>b.u-a.u),w=note?'Notas':'Lugares';
@@ -274,7 +349,7 @@ function render(){
   if(!$('nav').children.length)$('nav').innerHTML=NAV.map(([k,t,p])=>`<button type="button" data-tab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${t}</button>`).join('');
   for(const b of $('nav').children)b.dataset.tab===ui.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
   if(typing){const l=$('list');if(l){const k=ui.tab==='notes'?'note':'place';l.innerHTML=cards(k,all(k).filter(hit).sort((a,b)=>b.u-a.u))}}
-  else $('main').innerHTML=ui.tab==='days'?vDays():ui.tab==='notes'?vList('note'):ui.tab==='places'?vList('place'):vData();
+  else $('main').innerHTML=ui.tab==='days'?vDays():ui.tab==='map'?vMap():ui.tab==='notes'?vList('note'):ui.tab==='places'?vList('place'):vData();
   status();
 }
 
@@ -303,7 +378,7 @@ function show(k,r,isNew,vals){
 }
 const val=()=>Object.fromEntries([...$('form').querySelectorAll('input,select,textarea')].map(e=>[e.id,e.value]));
 const shut=()=>{f=null;if($('dlg').open)$('dlg').close()};
-function toast(t,u){undo=u||null;$('tt').textContent=t;$('tb').hidden=!u;$('toast').hidden=false;clearTimeout(tmr);tmr=setTimeout(()=>{$('toast').hidden=true},u?8000:4000)}
+function toast(t,u,b='Deshacer'){undo=u||null;$('tb').textContent=b;$('tt').textContent=t;$('tb').hidden=!u;$('toast').hidden=false;clearTimeout(tmr);tmr=setTimeout(()=>{$('toast').hidden=true},u?8000:4000)}
 function cancel(){
   if(!f)return;const{k,r,isNew,was}=f,v=val(),ch=JSON.stringify(v)!==JSON.stringify(was);shut();
   if(ch)toast('Cambios descartados',()=>show(k,r,isNew,v));
@@ -369,9 +444,10 @@ function take(t){
 }
 
 document.addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  const b=e.target.closest('button,[data-go]');if(!b)return;const d=b.dataset;
   if(d.tab){ui.tab=d.tab;ui.q='';render();scrollTo(0,0)}
   else if(d.st){ui.st=ui.st===d.st?'':d.st;if(ui.tab==='data')ui.tab='days';render();document.querySelector(`[data-st="${d.st}"]`)?.focus({preventScroll:true})}
+  else if(d.go){ui.tab='days';ui.st='';open.add(d.go);render();document.querySelector(`[data-open="${d.go}"]`)?.scrollIntoView({block:'center'})}
   else if(d.open){open.has(d.open)?open.delete(d.open):open.add(d.open);render();document.querySelector(`[data-open="${d.open}"]`)?.focus({preventScroll:true})}
   else if(d.ed){const r=get(d.ed);if(r)show(r.k,r,false)}
   else if(d.new)create(d.new,d.d);
@@ -388,6 +464,8 @@ document.addEventListener('change',async e=>{if(e.target.id==='fil'&&e.target.fi
   if(e.target.id==='f-d'){const d=get(e.target.value);if(d&&d.s&&!$('f-s').value)$('f-s').value=d.s}});
 addEventListener('storage',e=>{if(e.key===KEY){read();render()}});
 addEventListener('online',()=>push());
+let mw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==mw){mw=innerWidth;if(ui.tab==='map')render()}});
+addEventListener('nuevaversion',()=>toast('Hay una versión nueva',()=>location.reload(),'Actualizar'));
 addEventListener('visibilitychange',()=>{if(!document.hidden)later()});
 
 const hot=window.claude&&window.claude.hot;
@@ -403,7 +481,7 @@ hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script>
 <script>
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>dispatchEvent(new Event('sinconexion')));
+if('serviceWorker' in navigator){if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>dispatchEvent(new Event('nuevaversion')),{once:true});navigator.serviceWorker.register('sw.js').catch(()=>dispatchEvent(new Event('sinconexion')))}
 navigator.storage?.persist?.();
 </script>
 </body>
