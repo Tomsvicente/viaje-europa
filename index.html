@@ -186,7 +186,14 @@ function where(){
   if(cloud==='err')return localOk?'Guardado solo en este teléfono por ahora. Falta copiarlo a tu cuenta.':'No se está guardando.';
   return localOk?'Todo guardado en este teléfono.':'No se está guardando.';
 }
+let off='wait';
+const offText=()=>off==='ok'?'Lista para abrir sin conexión en este teléfono.':off==='no'?'Este navegador no la puede abrir sin conexión. Probá con Chrome o Safari.':'Preparando el uso sin conexión. Dejá la app abierta un momento con internet.';
+if(!inClaude){
+  if(!navigator.serviceWorker)off='no';
+  else{navigator.serviceWorker.ready.then(()=>{off='ok';status()});addEventListener('sinconexion',()=>{off='no';status()})}
+}
 function status(){
+  if($('off'))$('off').textContent=offText();
   const bad=(cloud==='err')||(!localOk&&cloud==='none');
   $('warn').hidden=!bad;
   if(bad)$('warnt').textContent=localOk?'Los cambios quedaron en este teléfono, pero todavía no en tu cuenta. Se reintenta solo.':'No se puede guardar en este momento. Antes de cerrar, copiá tus datos desde Compartir.';
@@ -250,7 +257,7 @@ function vData(){
   return`<div class="top"><h2>Pasar datos a otro teléfono</h2></div>
   <div class="sec"><h3>Enviar</h3><p>Mandá el archivo por WhatsApp o mail, o copiá el texto y pegalo en un chat. Lleva todo: días, notas y lugares.</p><div class="row"><button class="btn" id="exp">Enviar archivo</button><button class="btn alt" id="cpy">Copiar como texto</button></div><textarea id="out" readonly hidden aria-label="Datos para copiar"></textarea></div>
   <div class="sec"><h3>Recibir</h3><p>Se suma a lo que ya tenés, sin borrarlo. Si los dos cambiaron lo mismo, queda el cambio más nuevo.</p><label>Elegir el archivo recibido<input id="fil" type="file" accept=".txt,.json,text/plain,application/json"></label><label>O pegar el texto<textarea id="inp" placeholder="Pegá acá el texto que te mandaron"></textarea></label><div class="row"><button class="btn" id="imp">Sumar estos datos</button></div></div>
-  <div class="sec"><h3>Dónde están tus datos</h3><p id="where">${where()}</p></div>
+  <div class="sec"><h3>Dónde están tus datos</h3><p id="where">${where()}</p>${inClaude?'':`<p id="off">${offText()}</p>`}</div>
   <div class="sec"><h3>Fechas y etapas</h3><p>Cambiá el nombre o los días de cada país, o sumá otro.</p><div class="row"><button class="btn alt" data-ed="trip">Fechas del viaje</button>${stages().map(s=>`<button class="btn alt" data-ed="${s.id}">${esc(sname(s.id))}</button>`).join('')}<button class="btn alt" data-new="stage">Agregar etapa</button></div></div>`;
 }
 const last={},paintIn=(i,h)=>{if(last[i]!==h){last[i]=h;$(i).innerHTML=h}}; // no rehace lo que no cambió: un toque en curso no se pierde
@@ -396,7 +403,7 @@ hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script>
 <script>
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>dispatchEvent(new Event('sinconexion')));
 navigator.storage?.persist?.();
 </script>
 </body>
