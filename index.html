@@ -8,19 +8,20 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#e2e7f7">
+<meta name="theme-color" content="#93b0ac">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Viaje">
 <style>
 @font-face{font-family:Gabarito;src:url(gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
-:root{color-scheme:light;--bg:#fcfcff;--ink:#38425f;--soft:#626c8a;--line:#e3e6f1;--field:#f2f4fb;--cob:#5b6ba0;--head:#e2e7f7;--link:#4d5e96;--bad:#a34a4a}
+/* Gama: C3DCD8 EFD1D4 FBE8ED DBD9DA C5BD96 93B0AC. Sin blanco en superficies grandes. */
+:root{color-scheme:light;--bg:#dbd9da;--ink:#2c3b39;--soft:#4a5a57;--line:#c1bfc0;--field:#c9dad7;--cob:#4b6864;--on:#fbe8ed;--head:#93b0ac;--link:#34544f;--bad:#86343d}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Gabarito,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 h1,h2,h3,p{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;touch-action:manipulation}
-:focus-visible{outline:3px solid #8e9cce;outline-offset:2px}
+:focus-visible{outline:3px solid #4b6864;outline-offset:2px}
 a{color:var(--link)}
 .w{max-width:760px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header{background:var(--head);color:var(--ink);padding-top:env(safe-area-inset-top,0px)}
@@ -29,7 +30,7 @@ h1{font-size:clamp(26px,7.4vw,32px);line-height:1.05;font-weight:700}
 header p{margin-top:4px}
 #count{text-align:right;line-height:1.1;flex:none}
 #count b{display:block;font-size:32px;line-height:1.05;font-weight:700}
-#warn{background:#f8e8b8}
+#warn{background:#c5bd96}
 #warn .w{padding-block:10px}
 #st{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(82px,1fr);overflow-x:auto;max-width:760px;margin:auto}
 #stw{background:var(--head)}
@@ -43,7 +44,7 @@ header p{margin-top:4px}
 main{padding-top:20px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 h2{font-size:24px;line-height:1.1;font-weight:700}
-.btn{background:var(--cob);color:#fff;border-radius:8px;padding:9px 16px;font-weight:600}
+.btn{background:var(--cob);color:var(--on);border-radius:8px;padding:9px 16px;font-weight:600}
 .btn.alt{background:var(--field);color:var(--ink)}
 .btn.bad{background:none;color:var(--bad)}
 .row{display:flex;gap:8px;flex-wrap:wrap}
@@ -52,7 +53,7 @@ h2{font-size:24px;line-height:1.1;font-weight:700}
 .day>button{display:grid;grid-template-columns:56px 1fr;gap:12px;width:100%;text-align:left;padding:10px 0;align-items:center}
 .dt{background:var(--c,var(--field));color:var(--c-ink,var(--ink));border-radius:6px;text-align:center;padding:6px 0 7px;line-height:1.1;font-size:14px}
 .dt b{display:block;font-size:24px;line-height:1.05}
-.now .dt{outline:3px solid #8e9cce;outline-offset:2px}
+.now .dt{outline:3px solid #4b6864;outline-offset:2px}
 .t{font-weight:600;font-size:18px;overflow-wrap:anywhere}
 .s{color:var(--soft);font-size:15px;overflow-wrap:anywhere}
 .in{padding:0 0 16px 68px;display:grid;gap:12px}
@@ -71,16 +72,16 @@ nav button{padding:8px 2px 9px;color:var(--soft);font-size:14px;line-height:1.2}
 nav svg{display:block;margin:0 auto 3px;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 nav button[aria-current=page]{color:var(--link);font-weight:700}
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(100%,620px);max-width:none;max-height:none;height:100dvh;margin:0 auto}
-dialog::backdrop{background:#38425f80}
+dialog::backdrop{background:#2c3b3980}
 dialog form{min-height:100%;display:flex;flex-direction:column}
 .dh{position:sticky;top:0;background:var(--head);color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 16px 8px;z-index:1}
 .dh button{color:var(--ink);padding:0 4px}
-.dh .ok{background:var(--cob);color:#fff;font-weight:700;border-radius:8px;padding:0 16px}
+.dh .ok{background:var(--cob);color:var(--on);font-weight:700;border-radius:8px;padding:0 16px}
 .fs{padding:18px 16px 40px;display:grid;gap:16px;align-content:start}
 label{display:grid;gap:5px;font-weight:600}
 label small{font-weight:400;color:var(--soft);font-size:14px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-#map{display:block;width:100%;border-radius:10px;background:var(--sea);--sea:#dfeaf8;--land:#fff;--edge:#cdd5e8;--way:#7a86ad}
+#map{display:block;width:100%;border-radius:10px;background:var(--sea);--sea:#c3dcd8;--land:#dbd9da;--edge:#b3b8b5;--way:#4b6864}
 #map text{font:600 15px Gabarito,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
 #map .num{font-weight:700;font-size:14px;stroke:none;fill:var(--n);text-anchor:middle}
 #map g[data-go]{cursor:pointer}
@@ -209,16 +210,16 @@ function status(){
 // ---------- dibujos de los azulejos ----------
 const ART=[
  // Lisboa: tranvía en la subida
- `<rect width="100" height="100" fill="#c9d8f2"/><circle cx="76" cy="22" r="10" fill="#fff"/><path d="M0 52 L26 40 L52 50 L100 26 V100 H0z" fill="#aebfe6"/><path d="M0 86 L100 74 V100 H0z" fill="#7685b3"/><g transform="rotate(-6.8 50 60)"><path d="M50 22v12M42 22h16" stroke="#fff" stroke-width="2"/><rect x="20" y="34" width="60" height="44" rx="5" fill="#f8e3a6"/><rect x="20" y="58" width="60" height="6" fill="#fff"/><rect x="17" y="32" width="66" height="6" rx="3" fill="#fff"/><path d="M26 42h13v13H26zM43.500 42h13v13h-13zM61 42h13v13H61z" fill="#7685b3"/><circle cx="50" cy="70" r="3.500" fill="#fff"/><circle cx="33" cy="79" r="5" fill="#fdfdff"/><circle cx="67" cy="79" r="5" fill="#fdfdff"/></g>`,
+ `<rect width="100" height="100" fill="#c3dcd8"/><circle cx="76" cy="22" r="10" fill="#fbe8ed"/><path d="M0 52 L26 40 L52 50 L100 26 V100 H0z" fill="#a9c6c1"/><path d="M0 86 L100 74 V100 H0z" fill="#5f7d79"/><g transform="rotate(-6.8 50 60)"><path d="M50 22v12M42 22h16" stroke="#fbe8ed" stroke-width="2"/><rect x="20" y="34" width="60" height="44" rx="5" fill="#c5bd96"/><rect x="20" y="58" width="60" height="6" fill="#fbe8ed"/><rect x="17" y="32" width="66" height="6" rx="3" fill="#fbe8ed"/><path d="M26 42h13v13H26zM43.500 42h13v13h-13zM61 42h13v13H61z" fill="#5f7d79"/><circle cx="50" cy="70" r="3.500" fill="#fbe8ed"/><circle cx="33" cy="79" r="5" fill="#dbd9da"/><circle cx="67" cy="79" r="5" fill="#dbd9da"/></g>`,
  // Roma: coliseo
- `<rect width="100" height="100" fill="#f6d2c8"/><circle cx="24" cy="24" r="11" fill="#fbe6b8"/><path d="M12 88V46q0-6 6-7l30-5V22l18 3 20 12q4 3 4 9v42z" fill="#fffaf3"/><path d="M66 25l20 12q4 3 4 9v42H74V40z" fill="#f3dfcd"/><g fill="#d39a8c">${[0,1].map(r=>[18,32,46,60].map(x=>`<path d="M${x} ${62+r*22}v-9a4.500 4.500 0 0 1 9 0v9z"/>`).join('')).join('')}<path d="M78 62v-9a3.500 4.500 0 0 1 7 0v9zM78 84v-9a3.500 4.500 0 0 1 7 0v9z"/></g><path d="M12 65h78M12 43l54-6 24 6" stroke="#d39a8c" stroke-width="1.500" fill="none"/><rect y="87" width="100" height="13" fill="#dfa99b"/>`,
+ `<rect width="100" height="100" fill="#efd1d4"/><circle cx="24" cy="24" r="11" fill="#c5bd96"/><path d="M12 88V46q0-6 6-7l30-5V22l18 3 20 12q4 3 4 9v42z" fill="#fbe8ed"/><path d="M66 25l20 12q4 3 4 9v42H74V40z" fill="#dbd9da"/><g fill="#b98389">${[0,1].map(r=>[18,32,46,60].map(x=>`<path d="M${x} ${62+r*22}v-9a4.500 4.500 0 0 1 9 0v9z"/>`).join('')).join('')}<path d="M78 62v-9a3.500 4.500 0 0 1 7 0v9zM78 84v-9a3.500 4.500 0 0 1 7 0v9z"/></g><path d="M12 65h78M12 43l54-6 24 6" stroke="#b98389" stroke-width="1.500" fill="none"/><rect y="87" width="100" height="13" fill="#cf9fa5"/>`,
  // Brujas: fachadas escalonadas
- `<rect width="100" height="100" fill="#f8e8b8"/><path d="M4 86V46h5v-7h5v-7h5v-7h8v7h5v7h5v7h5v40z" fill="#fff"/><path d="M34 86V34h5v-7h5v-7h5v-7h8v7h5v7h5v7h5v52z" fill="#8d8aa6"/><path d="M66 86V50h5v-7h5v-7h4v-6h7v6h4v7h4v7h4v36z" fill="#eab3a6"/><g fill="#8d8aa6"><path d="M12 50h6v9h-6zM22 50h6v9h-6zM12 66h6v9h-6zM22 66h6v9h-6z"/></g><g fill="#f8e8b8"><path d="M42 38h6v9h-6zM57 38h6v9h-6zM42 54h6v9h-6zM57 54h6v9h-6zM49 72h8v14h-8zM50 25h6v7h-6z"/></g><g fill="#fff"><path d="M76 54h6v8h-6zM87 54h6v8h-6zM76 69h6v8h-6zM87 69h6v8h-6z"/></g><path d="M0 86h100v14H0z" fill="#a9c9dd"/><path d="M8 93h18M40 95h22M76 92h16" stroke="#fff" stroke-width="2"/>`,
+ `<rect width="100" height="100" fill="#c5bd96"/><path d="M4 86V46h5v-7h5v-7h5v-7h8v7h5v7h5v7h5v40z" fill="#fbe8ed"/><path d="M34 86V34h5v-7h5v-7h5v-7h8v7h5v7h5v7h5v52z" fill="#5f7d79"/><path d="M66 86V50h5v-7h5v-7h4v-6h7v6h4v7h4v7h4v36z" fill="#efd1d4"/><g fill="#5f7d79"><path d="M12 50h6v9h-6zM22 50h6v9h-6zM12 66h6v9h-6zM22 66h6v9h-6z"/></g><g fill="#c5bd96"><path d="M42 38h6v9h-6zM57 38h6v9h-6zM42 54h6v9h-6zM57 54h6v9h-6zM49 72h8v14h-8zM50 25h6v7h-6z"/></g><g fill="#fbe8ed"><path d="M76 54h6v8h-6zM87 54h6v8h-6zM76 69h6v8h-6zM87 69h6v8h-6z"/></g><path d="M0 86h100v14H0z" fill="#93b0ac"/><path d="M8 93h18M40 95h22M76 92h16" stroke="#fbe8ed" stroke-width="2"/>`,
  // Costa: faro y olas
- `<rect width="100" height="100" fill="#c8e4de"/><circle cx="24" cy="30" r="12" fill="#fbe6b0"/><path d="M100 58q-26 0-44 30h44z" fill="#9cc7bf"/><path d="M64 74L68 28h14l4 46z" fill="#fff"/><path d="M75 28h7l4 46H75z" fill="#e3efec"/><path d="M66.700 43h16.600l1 11H65.700z" fill="#eeb0a4"/><path d="M66 28h18v-4H66zM69 24V14h12v10z" fill="#7685b3"/><path d="M71 16h8v7h-8z" fill="#fbe6b0"/><path d="M67 14l8-7 8 7z" fill="#eeb0a4"/><path d="M0 74q8-9 17 0t17 0 17 0 17 0 17 0 17 0V100H0z" fill="#a3d2cb"/><path d="M0 85q8-8 17 0t17 0 17 0 17 0 17 0 17 0V100H0z" fill="#f4fbf9"/>`,
+ `<rect width="100" height="100" fill="#dbd9da"/><circle cx="24" cy="30" r="12" fill="#c5bd96"/><path d="M100 58q-26 0-44 30h44z" fill="#78958f"/><path d="M64 74L68 28h14l4 46z" fill="#fbe8ed"/><path d="M75 28h7l4 46H75z" fill="#e6d3d8"/><path d="M66.700 43h16.600l1 11H65.700z" fill="#cf9fa5"/><path d="M66 28h18v-4H66zM69 24V14h12v10z" fill="#5f7d79"/><path d="M71 16h8v7h-8z" fill="#c5bd96"/><path d="M67 14l8-7 8 7z" fill="#cf9fa5"/><path d="M0 74q8-9 17 0t17 0 17 0 17 0 17 0 17 0V100H0z" fill="#93b0ac"/><path d="M0 85q8-8 17 0t17 0 17 0 17 0 17 0 17 0V100H0z" fill="#c3dcd8"/>`,
  // etapa agregada: azulejo
- `<rect width="100" height="100" fill="#dcd5ec"/><path d="M50 8q8 34 42 42-34 8-42 42Q42 58 8 50 42 42 50 8z" fill="#fff"/><circle cx="50" cy="50" r="10" fill="#f8e3a6"/><path d="M0 0h22A22 22 0 0 1 0 22zM100 0v22A22 22 0 0 1 78 0zM100 100H78a22 22 0 0 1 22-22zM0 100V78a22 22 0 0 1 22 22z" fill="#c3b9de"/>`];
-const INK='#38425f',COL=['#c9d8f2','#f6d2c8','#f8e8b8','#c8e4de','#dcd5ec'].map(c=>[c,INK]);
+ `<rect width="100" height="100" fill="#fbe8ed"/><path d="M50 8q8 34 42 42-34 8-42 42Q42 58 8 50 42 42 50 8z" fill="#93b0ac"/><circle cx="50" cy="50" r="10" fill="#c5bd96"/><path d="M0 0h22A22 22 0 0 1 0 22zM100 0v22A22 22 0 0 1 78 0zM100 100H78a22 22 0 0 1 22-22zM0 100V78a22 22 0 0 1 22 22z" fill="#efd1d4"/>`];
+const INK='#2c3b39',COL=['#c3dcd8','#efd1d4','#c5bd96','#93b0ac','#fbe8ed'].map(c=>[c,INK]),TINT=['#93b0ac','#efd1d4','#c5bd96','#93b0ac','#fbe8ed'];
 const look=id=>{const i=['s1','s2','s3','s4'].indexOf(id);return i<0?4:i};
 const paint=id=>id&&get(id)?`--c:${COL[look(id)][0]};--c-ink:${COL[look(id)][1]}`:'';
 const sname=id=>{const s=get(id);if(!s)return'';const same=stages().filter(x=>x.n===s.n);return same.length>1?`${s.n} (${same.indexOf(s)?'vuelta':'ida'})`:s.n};
@@ -286,8 +287,8 @@ function drawMap(stops){
   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
   const k=Math.min((W-110)/Math.max(x1-x0,1.6),(H-110)/Math.max(y1-y0,1.6));
   const X=x=>W/2+(x-(x0+x1)/2)*k,Y=y=>H/2-(my(y)-(y0+y1)/2)*k,f=n=>n.toFixed(1);
-  const tint={};for(const s of stops)if(s.s)tint[s.p[2]]??=COL[look(s.s)][0];
-  let g=land.map(([c,ps])=>`<path fill="${tint[c]||'var(--land)'}"${tint[c]?' fill-opacity=".7"':''} stroke="var(--edge)" d="${ps.map(r=>'M'+r.map(([x,y])=>f(X(x))+' '+f(Y(y))).join('L')+'z').join('')}"/>`).join('');
+  const tint={};for(const s of stops)if(s.s)tint[s.p[2]]??=TINT[look(s.s)];
+  let g=land.map(([c,ps])=>`<path fill="${tint[c]||'var(--land)'}" stroke="var(--edge)" d="${ps.map(r=>'M'+r.map(([x,y])=>f(X(x))+' '+f(Y(y))).join('L')+'z').join('')}"/>`).join('');
   g=`<rect width="${W}" height="${H}" fill="var(--sea)"/>`+land.map(([c,ps])=>tint[c]?`<path fill="var(--land)" d="${ps.map(r=>'M'+r.map(([x,y])=>f(X(x))+' '+f(Y(y))).join('L')+'z').join('')}"/>`:'').join('')+g;
   // tramos: curvas con la flecha en el medio
   for(let i=1;i<stops.length;i++){
@@ -318,7 +319,7 @@ function vMap(){
   const head=`<div class="top"><h2>${ui.st?'Mapa de '+esc(sname(ui.st)):'El recorrido'}</h2>${ui.st?`<button class="btn alt" data-st="${ui.st}">Ver todo</button>`:''}</div>`;
   const lost=miss.length?`<p class="s" style="margin:12px 0">No ubiqué en el mapa: ${esc(miss.join(', '))}. Fijate que en el día figure el nombre de la ciudad.</p>`:'';
   if(!l.length)return head+`<div class="empty"><p>${ui.st?'Esta etapa todavía no tiene ciudades.':'El mapa se dibuja solo con la ciudad de cada día. Todavía no hay ninguna cargada.'}</p><button class="btn" data-tab="days">Ir al itinerario</button></div>`+lost;
-  return head+drawMap(stops)+lost+`<div style="margin-top:14px">${stops.map((s,i)=>ui.st&&s.s!==ui.st?'':`<div class="it"><button class="stop" data-go="${s.day}"><i style="${paint(s.s)||'--c:#dcd5ec;--c-ink:#38425f'}">${i+1}</i><span><span class="t">${esc(s.n)}</span><br><span class="s">${esc([span(s),sname(s.s)].filter(Boolean).join(' · '))}</span></span></button></div>`).join('')}</div><p class="s" style="margin-top:12px">Las líneas marcan el orden, no el camino real. Tocá un país arriba para acercarte. Ciudades: GeoNames.</p>`;
+  return head+drawMap(stops)+lost+`<div style="margin-top:14px">${stops.map((s,i)=>ui.st&&s.s!==ui.st?'':`<div class="it"><button class="stop" data-go="${s.day}"><i style="${paint(s.s)||'--c:#fbe8ed;--c-ink:#2c3b39'}">${i+1}</i><span><span class="t">${esc(s.n)}</span><br><span class="s">${esc([span(s),sname(s.s)].filter(Boolean).join(' · '))}</span></span></button></div>`).join('')}</div><p class="s" style="margin-top:12px">Las líneas marcan el orden, no el camino real. Tocá un país arriba para acercarte. Ciudades: GeoNames.</p>`;
 }
 function vList(k){
   const note=k==='note',tot=all(k),l=tot.filter(hit).sort((a,b)=>b.u-a.u),w=note?'Notas':'Lugares';
