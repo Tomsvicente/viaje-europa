@@ -7,3 +7,5 @@ Este repositorio tiene solo la app vacía. Lo que se carga queda guardado en cad
 Al cambiar `index.html` hay que cambiar también la versión de la caché (`viaje-…`) en `sw.js`, para que los teléfonos reciban la actualización.
 
 Contornos del mapa: Natural Earth (dominio público). Ciudades: GeoNames (CC BY 4.0).
+
+Calles: OpenFreeMap, © OpenMapTiles, datos © OpenStreetMap. Dibujo: MapLibre GL JS 5.24.0 (BSD-3-Clause). Búsqueda de lugares: Nominatim.

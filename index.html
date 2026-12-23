@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Viaje por Europa</title>
-<meta name="claude:search" content="App de viaje para el celular con itinerario por día y por país, notas, lugares que se abren en Google Maps y un mapa del recorrido. Se cargan días, apuntes y direcciones, y se pasan de un teléfono a otro con un archivo o un texto. Arriba tiene cuatro azulejos ilustrados, uno por etapa. También: planificador de viaje, travel planner, itinerario.">
+<meta name="claude:search" content="App de viaje para el celular con itinerario por día y por país, notas, lugares que se abren en Google Maps y un mapa del recorrido con las calles de cada ciudad. Se cargan días, apuntes y direcciones, y se pasan de un teléfono a otro con un archivo o un texto. Arriba tiene cuatro azulejos ilustrados, uno por etapa. También: planificador de viaje, travel planner, itinerario.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -87,6 +87,17 @@ label small{font-weight:400;color:var(--soft);font-size:14px}
 #map g[data-go]{cursor:pointer}
 .stop{display:grid;grid-template-columns:36px 1fr;gap:12px;width:100%;text-align:left;align-items:center;padding:11px 0}
 .stop i{font-style:normal;font-weight:700;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:var(--c-ink)}
+#cmap,#cbox{height:min(58vh,520px);min-height:320px;border-radius:10px;overflow:hidden;background:var(--bg);position:relative}
+#cbox{height:100%;font:14px/1.35 Gabarito,system-ui,sans-serif}
+#cbox .maplibregl-ctrl-group{background:var(--bg);border-radius:8px}
+#cbox .maplibregl-ctrl-group button{width:44px;height:44px;min-height:44px}
+#cbox .maplibregl-ctrl-attrib{background:#dbd9dae6;font-size:12px}
+#cbox .maplibregl-ctrl-attrib a{color:var(--ink)}
+#cbox.pin::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;pointer-events:none;background:linear-gradient(var(--bad),var(--bad)) 50%/3px 100% no-repeat,linear-gradient(var(--bad),var(--bad)) 50%/100% 3px no-repeat}
+#pick{background:var(--field);border-radius:10px;padding:14px 16px;margin:12px 0;display:grid;gap:8px}
+#pick .btn.alt{background:var(--bg)}
+.res{display:grid;gap:8px}.res button{text-align:left;background:var(--field);border-radius:8px;padding:8px 12px;font-weight:400}
+.res button[aria-pressed=true]{outline:3px solid var(--cob)}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));max-width:520px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;z-index:3}
 #toast button{font-weight:700;text-decoration:underline}
 [hidden]{display:none!important}
@@ -117,7 +128,7 @@ const isDate=s=>/^\d{4}-\d\d-\d\d$/.test(s);
 // ---------- datos ----------
 // Cada cosa cargada es un ítem con id y hora de último cambio (u). Al unir dos
 // teléfonos gana el cambio más nuevo de cada ítem; lo borrado queda marcado con x.
-const FIELDS={trip:['from','to'],stage:['n','o'],day:['date','s','city','plan'],note:['n','body','link','s','d'],place:['n','addr','type','body','s','d']};
+const FIELDS={trip:['from','to'],stage:['n','o'],day:['date','s','city','plan'],note:['n','body','link','s','d'],place:['n','addr','type','body','s','d','c','lat','lon']};
 const base={};
 ['Portugal','Italia','Bélgica','Portugal'].forEach((n,i)=>base['s'+(i+1)]={id:'s'+(i+1),k:'stage',n,o:String(i+1),u:0});
 base.trip={id:'trip',k:'trip',...TRIP,u:0};
@@ -135,6 +146,7 @@ function clean(r){
   if(r.x)o.x=1;
   for(const f of FIELDS[r.k])o[f]=String(r[f]??'').slice(0,20000);
   if(r.k==='day'&&!isDate(o.date))o.date='';
+  if(r.k==='place'&&!(o.lat&&o.lon&&Math.abs(+o.lat)<=90&&Math.abs(+o.lon)<=180))o.lat=o.lon='';
   if(r.k==='trip'&&o.id!=='trip')return null;
   return o;
 }
@@ -225,7 +237,7 @@ const paint=id=>id&&get(id)?`--c:${COL[look(id)][0]};--c-ink:${COL[look(id)][1]}
 const sname=id=>{const s=get(id);if(!s)return'';const same=stages().filter(x=>x.n===s.n);return same.length>1?`${s.n} (${same.indexOf(s)?'vuelta':'ida'})`:s.n};
 
 // ---------- pantallas ----------
-let ui={tab:'days',st:'',q:''},open=new Set();
+let ui={tab:'days',st:'',q:'',city:'',pick:'',pin:''},open=new Set();
 const NAV=[['days','Itinerario','<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>'],['map','Mapa','<path d="M9 4L3 6.500v13L9 17l6 3 6-2.500v-13L15 7zM9 4v13M15 7v13"/>'],['notes','Notas','<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>'],['places','Lugares','<path d="M12 21s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12z"/><circle cx="12" cy="9" r="2.500"/>'],['data','Compartir','<path d="M12 3v12M8 7l4-4 4 4M5 13v7h14v-7"/>']];
 const TYPES=['Visita','Alojamiento','Comida','Transporte','Otro'];
 const dlabel=d=>d.date?`${WD[loc(d.date).getDay()]} ${loc(d.date).getDate()} ${MO[loc(d.date).getMonth()]}`:'Sin fecha';
@@ -234,7 +246,7 @@ const isUrl=s=>/^https:\/\/\S+$/i.test(s.trim());
 const q=p=>(p.addr||p.n).trim();
 const mapUrl=p=>isUrl(q(p))?q(p):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q(p));
 const dirUrl=p=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(q(p));
-const maps=p=>`<a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(mapUrl(p))}">Abrir en el mapa</a>${isUrl(q(p))?'':`<a class="btn alt" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(dirUrl(p))}">Cómo llegar</a>`}`;
+const maps=p=>`<a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(mapUrl(p))}">Google Maps</a>${isUrl(q(p))?'':`<a class="btn alt" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(dirUrl(p))}">Cómo llegar</a>`}`;
 const pin=p=>`<a target="_blank" rel="noopener" href="${esc(mapUrl(p))}">${esc(p.n)}</a>`;
 const plan=t=>{const l=t.split('\n').map(x=>x.trim()).filter(Boolean);return l.length?`<ul class="pl">${l.map(x=>{const m=x.match(/^(\d{1,2}[:.]\d\d)\s*(?:hs?\b)?\s*[-–:]?\s*(.*)$/);return`<li>${m?`<b>${esc(m[1])}</b>${rich(m[2])}`:rich(x)}</li>`}).join('')}</ul>`:''};
 const stageOf=r=>r.s||(r.d&&get(r.d)?get(r.d).s:'');
@@ -279,6 +291,97 @@ function route(){
   }
   return{stops,miss:[...miss]};
 }
+// ---------- mapa de una ciudad ----------
+const CALLES=!inClaude&&!!window.caches; // dentro de Claude no se pueden cargar mapas con calles
+const has=p=>p.lat!==''&&p.lon!=='';
+const named=k=>{const s=route().stops.find(s=>flat(s.n)===k);return s?s.n:''};
+const same=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1];
+function cityOf(p,R=route().stops){
+  if(p.c)return flat(p.c);
+  const d=p.d&&get(p.d);if(d){const l=locate(d.city).ok;if(l.length===1)return flat(l[0].n)}
+  for(const t of [p.addr,p.body.split('\n')[0]].join(',').split(',')){const c=cities[flat(t)];const s=c&&R.find(s=>same(s.p,c));if(s)return flat(s.n)}
+  const t=' '+flat(p.addr+' '+p.n)+' ',s=R.find(s=>t.includes(' '+flat(s.n)+' '));return s?flat(s.n):'';
+}
+const inCity=k=>{const R=route().stops;return all('place').filter(p=>cityOf(p,R)===k).sort((a,b)=>a.n.localeCompare(b.n,'es'))};
+const nP=n=>{const c=CALLES?inCity(flat(n)).length:0;return c?c+(c>1?' lugares':' lugar'):''};
+function vCity(){
+  const k=ui.city,l=inCity(k),R=route().stops.filter(s=>flat(s.n)===k),pin=ui.pin&&get(ui.pin),sel=!pin&&ui.pick&&l.find(p=>p.id===ui.pick);
+  const box=pin?`<p><b>${esc(pin.n)}</b></p><p>Mové el mapa hasta que la cruz quede sobre el lugar.</p><div class="row"><button class="btn" id="pinok">Guardar acá</button><button class="btn alt" id="pinx">Cancelar</button></div>`
+    :sel?`<p class="t">${l.indexOf(sel)+1}. ${esc(sel.n)}</p><p class="s">${esc(sel.type)}${has(sel)?'':' · sin ubicar en el mapa'}</p>${sel.body?`<p class="body" style="white-space:pre-wrap;overflow-wrap:anywhere">${rich(sel.body)}</p>`:''}<div class="row">${maps(sel)}<button class="btn alt" data-pin="${sel.id}">${has(sel)?'Mover el punto':'Marcar en el mapa'}</button><button class="btn alt" data-ed="${sel.id}">Editar</button></div>`:'';
+  return`<div class="top"><h2>${esc(named(k)||k)}</h2><div class="row"><button class="btn alt" data-city="">Volver</button><button class="btn" data-new="place" data-c="${esc(k)}">Agregar lugar</button></div></div><div id="cmap"></div><p class="s" id="cst" style="margin-top:8px" role="status"></p>${box?`<div id="pick">${box}</div>`:''}
+  <div class="row" style="margin:10px 0"><button class="btn alt" id="bajar" hidden>Guardar para usar sin conexión</button></div>
+  ${l.length?l.map((p,i)=>`<div class="it"><button class="stop" data-pick="${p.id}"><i style="--c:${has(p)?'#efd1d4':'#dbd9da'};--c-ink:${INK}">${has(p)?i+1:'?'}</i><span><span class="t">${esc(p.n)}</span><br><span class="s">${esc([p.type,has(p)?'':'sin ubicar, tocá para marcarlo'].filter(Boolean).join(' · '))}</span></span></button></div>`).join(''):'<div class="empty"><p>Todavía no hay lugares en esta ciudad. Los que agregues aparecen solos en el mapa.</p></div>'}
+  ${R.length?`<div class="row" style="margin-top:16px">${R.map(s=>`<button class="btn alt" data-go="${s.day}">Ver los días: ${esc(span(s))}</button>`).join('')}</div>`:''}`;
+}
+const cbox=document.createElement('div');cbox.id='cbox';
+let cm=null,loading=null,shown='',netErr=false;
+const add=(t,o)=>new Promise((ok,no)=>{const e=Object.assign(document.createElement(t),o,{onload:ok,onerror:no});document.head.append(e)});
+const cst=t=>{if($('cst'))$('cst').textContent=t};
+const center=k=>{const s=route().stops.find(s=>flat(s.n)===k);return s?s.p:cities[k]};
+const spots=k=>inCity(k).map((p,i)=>({id:p.id,num:String(i+1),name:p.n,lat:+p.lat,lon:+p.lon,ok:has(p),sel:p.id===ui.pick&&!ui.pin})).filter(p=>p.ok);
+async function mount(){ // el mapa vive fuera de main y se vuelve a enganchar en cada dibujo
+  const h=$('cmap');if(!h)return;h.append(cbox);cbox.className=cbox.className.replace(/\bpin\b/,'').trim()+(ui.pin?' pin':'');
+  const k=ui.city;
+  try{
+    loading??=Promise.all([add('link',{rel:'stylesheet',href:'maplibre-gl.css'}),add('script',{src:'maplibre-gl.js'}).then(()=>add('script',{src:'calles.js'})),document.fonts.load('16px Gabarito')]);
+    await loading;
+    if(ui.city!==k||ui.tab!=='map')return;
+    cm??=Calles.create(cbox,{pick:id=>{if(ui.pin)return;ui.pick=id;render()},fail:()=>{netErr=true;if(!navigator.onLine)cst('Sin conexión: se ven los puntos, pero faltan calles que no se guardaron antes.')}});
+  }catch(e){loading=null;cst('No se pudo abrir el mapa con calles en este navegador. La lista de abajo funciona igual.');return}
+  cm.map.resize();const l=spots(k);cm.points(l);
+  if(shown!==k){shown=k;cm.fit(center(k),l);place(k)}
+  offline(k);
+}
+const pack4=k=>Calles.tilesFor(center(k),spots(k).filter(p=>Math.hypot(p.lon-center(k)[0],p.lat-center(k)[1])<.4).map(p=>[p.lon,p.lat]));
+let baja='';
+async function offline(k){
+  if(baja)return cst(baja);
+  const m=await Calles.missing(pack4(k)),b=$('bajar');if(!b||ui.city!==k||baja)return;
+  b.hidden=!m.length||!navigator.onLine;
+  if(!m.length)cst('Este mapa ya se puede ver sin conexión.');
+}
+async function bajar(k){
+  $('bajar').hidden=true;let t='Este mapa ya se puede ver sin conexión.';
+  try{await Calles.download(await Calles.missing(pack4(k)),(i,n,b)=>{baja=`Guardando el mapa: ${i} de ${n} partes, ${(b/1e6).toFixed(1).replace('.',',')} MB`;cst(baja)})}
+  catch(e){t='La descarga se cortó. Tocá de nuevo para seguir desde donde quedó.'}
+  baja='';cst(t);if(ui.city===k)Calles.missing(pack4(k)).then(m=>{if($('bajar'))$('bajar').hidden=!m.length});
+}
+// ---------- ubicar lugares ----------
+// Se busca en Nominatim (OpenStreetMap): de a uno, con más de un segundo entre pedidos, y el resultado queda guardado.
+let turn=Promise.resolve();
+const LOST='viaje-sin-ubicar';let lost={};try{lost=JSON.parse(localStorage.getItem(LOST)||'{}')}catch(e){}
+function ask(t,c){
+  const run=turn.then(async()=>{
+    const u=new URLSearchParams({format:'jsonv2',limit:5,'accept-language':'es',q:t});
+    if(c){u.set('bounded',1);u.set('viewbox',[c[0]-.35,c[1]+.25,c[0]+.35,c[1]-.25].join())}
+    const r=await fetch('https://nominatim.openstreetmap.org/search?'+u);if(!r.ok)throw new Error(r.status);
+    return(await r.json()).map(a=>({lat:String(a.lat),lon:String(a.lon),t:String(a.display_name||'').split(', ').slice(0,4).join(', ')})).filter(a=>isFinite(a.lat)&&isFinite(a.lon));
+  });
+  turn=run.catch(()=>{}).then(()=>new Promise(r=>setTimeout(r,1200)));
+  return run;
+}
+function coords(t){const m=t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||t.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i)||t.trim().match(/^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/);return m&&Math.abs(m[1])<=90&&Math.abs(m[2])<=180?{lat:m[1],lon:m[2]}:null}
+async function lookup(n,addr,k){
+  const c=cities[k]||center(k);let l=[];
+  if(addr&&!isUrl(addr))l=await ask(addr,c);
+  if(!l.length)l=await ask(n,c);
+  return l;
+}
+async function place(k){ // ubica lo que falte en la ciudad que se está mirando
+  if(!navigator.onLine)return;
+  const todo=inCity(k).filter(p=>!has(p)&&lost[p.id]!==p.n+'|'+p.addr);let n=0;
+  for(const p of todo){
+    if(ui.city!==k)break;
+    cst(`Ubicando ${esc(p.n)}…`);
+    try{const l=await lookup(p.n,p.addr,k),now=get(p.id);
+      if(!now||has(now)||now.n!==p.n||now.addr!==p.addr)continue;
+      if(l[0]){put({...now,lat:l[0].lat,lon:l[0].lon});persist();n++;if(!$('dlg').open)later()}
+      else{lost[p.id]=p.n+'|'+p.addr;try{localStorage.setItem(LOST,JSON.stringify(lost))}catch(e){}}
+    }catch(e){break}
+  }
+  if(n&&ui.city===k&&cm&&!ui.pick&&!ui.pin)cm.fit(center(k),spots(k));
+  if(todo.length&&ui.city===k)offline(k);
+}
 const span=s=>{const a=loc(s.from),b=loc(s.to);return s.from===s.to?`${a.getDate()} ${MO[a.getMonth()]}`:a.getMonth()===b.getMonth()?`${a.getDate()} al ${b.getDate()} ${MO[b.getMonth()]}`:`${a.getDate()} ${MO[a.getMonth()]} al ${b.getDate()} ${MO[b.getMonth()]}`};
 const my=y=>Math.log(Math.tan(Math.PI/4+y*Math.PI/360))*180/Math.PI;
 function drawMap(stops){
@@ -310,16 +413,17 @@ function drawMap(stops){
     const inside=o=>o[0]>=4&&o[0]+o[2]<=W-4&&o[1]>=2&&o[1]+21<=H-2;
     const o=opts.find(o=>inside(o)&&!boxes.some(b=>hits(o,b)))||opts.find(inside)||opts[2];boxes.push(o);
     const c=COL[look(q.s.s)]||COL[4];
-    g+=`<g data-go="${q.s.day}"><rect x="${f(q.x-q.w/2)}" y="${f(q.y-14)}" width="${q.w}" height="28" rx="14" fill="${q.s.s?c[0]:COL[4][0]}" stroke="var(--cob)" stroke-width="2"/><text class="num" style="--n:${INK}" x="${f(q.x)}" y="${f(q.y+5)}">${q.t}</text><text x="${f(o[0]+2)}" y="${f(o[1]+15)}">${esc(t)}</text></g>`;
+    g+=`<g ${!CALLES?`data-go="${q.s.day}"`:q.n.length>1&&q.s.s&&ui.st!==q.s.s?`data-st="${q.s.s}"`:`data-city="${flat(q.s.n)}"`}><rect x="${f(q.x-q.w/2)}" y="${f(q.y-14)}" width="${q.w}" height="28" rx="14" fill="${q.s.s?c[0]:COL[4][0]}" stroke="var(--cob)" stroke-width="2"/><text class="num" style="--n:${INK}" x="${f(q.x)}" y="${f(q.y+5)}">${q.t}</text><text x="${f(o[0]+2)}" y="${f(o[1]+15)}">${esc(t)}</text></g>`;
   }
   return`<svg id="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa del recorrido: ${esc(stops.map(s=>s.n).join(', '))}">${g}</svg>`;
 }
 function vMap(){
+  if(ui.city&&CALLES)return vCity();
   const{stops,miss}=route(),l=ui.st?stops.filter(s=>s.s===ui.st):stops;
   const head=`<div class="top"><h2>${ui.st?'Mapa de '+esc(sname(ui.st)):'El recorrido'}</h2>${ui.st?`<button class="btn alt" data-st="${ui.st}">Ver todo</button>`:''}</div>`;
   const lost=miss.length?`<p class="s" style="margin:12px 0">No ubiqué en el mapa: ${esc(miss.join(', '))}. Fijate que en el día figure el nombre de la ciudad.</p>`:'';
   if(!l.length)return head+`<div class="empty"><p>${ui.st?'Esta etapa todavía no tiene ciudades.':'El mapa se dibuja solo con la ciudad de cada día. Todavía no hay ninguna cargada.'}</p><button class="btn" data-tab="days">Ir al itinerario</button></div>`+lost;
-  return head+drawMap(stops)+lost+`<div style="margin-top:14px">${stops.map((s,i)=>ui.st&&s.s!==ui.st?'':`<div class="it"><button class="stop" data-go="${s.day}"><i style="${paint(s.s)||'--c:#fbe8ed;--c-ink:#2c3b39'}">${i+1}</i><span><span class="t">${esc(s.n)}</span><br><span class="s">${esc([span(s),sname(s.s)].filter(Boolean).join(' · '))}</span></span></button></div>`).join('')}</div><p class="s" style="margin-top:12px">Las líneas marcan el orden, no el camino real. Tocá un país arriba para acercarte. Ciudades: GeoNames.</p>`;
+  return head+drawMap(stops)+lost+`<div style="margin-top:14px">${stops.map((s,i)=>ui.st&&s.s!==ui.st?'':`<div class="it"><button class="stop" ${CALLES?`data-city="${flat(s.n)}"`:`data-go="${s.day}"`}><i style="${paint(s.s)||'--c:#fbe8ed;--c-ink:#2c3b39'}">${i+1}</i><span><span class="t">${esc(s.n)}</span><br><span class="s">${esc([span(s),nP(s.n)||sname(s.s)].filter(Boolean).join(' · '))}</span></span></button></div>`).join('')}</div><p class="s" style="margin-top:12px">Las líneas marcan el orden, no el camino real. ${CALLES?'Tocá una ciudad para ver sus calles y lugares.':'Tocá un país arriba para acercarte.'} Ciudades: GeoNames.</p>`;
 }
 function vList(k){
   const note=k==='note',tot=all(k),l=tot.filter(hit).sort((a,b)=>b.u-a.u),w=note?'Notas':'Lugares';
@@ -327,7 +431,7 @@ function vList(k){
   if(!tot.length)return head+`<div class="empty"><p>${note?'Guardá acá lo que vayan averiguando: recomendaciones, códigos de reserva, horarios, enlaces.':'Guardá acá hoteles, restaurantes y paseos. Con el nombre y la ciudad alcanza para abrirlos en el mapa.'}</p></div>`;
   return head+`<input id="q" type="search" aria-label="Buscar" placeholder="Buscar en ${w.toLowerCase()}" value="${esc(ui.q)}"><div id="list">${cards(k,l)}</div>`;
 }
-const cards=(k,l)=>l.length?l.map(r=>`<article class="it card"><p class="t">${k==='place'?pin(r):esc(r.n)}</p>${[r.type,tags(r)].filter(Boolean).length?`<p class="s">${esc([r.type,tags(r)].filter(Boolean).join(' · '))}</p>`:''}${k==='place'&&r.addr&&!isUrl(r.addr)?`<p>${esc(r.addr)}</p>`:''}${r.body?`<p class="body">${rich(r.body)}</p>`:''}<div class="row">${k==='place'?maps(r):r.link&&isUrl(r.link)?`<a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(r.link.trim())}">Abrir enlace</a>`:''}<button class="btn alt" data-ed="${r.id}">Editar</button></div></article>`).join(''):'<p class="s">No hay nada que coincida.</p>';
+const cards=(k,l)=>l.length?l.map(r=>`<article class="it card"><p class="t">${k==='place'?pin(r):esc(r.n)}</p>${[r.type,tags(r)].filter(Boolean).length?`<p class="s">${esc([r.type,tags(r)].filter(Boolean).join(' · '))}</p>`:''}${k==='place'&&r.addr&&!isUrl(r.addr)?`<p>${esc(r.addr)}</p>`:''}${r.body?`<p class="body">${rich(r.body)}</p>`:''}<div class="row">${k==='place'?maps(r):r.link&&isUrl(r.link)?`<a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(r.link.trim())}">Abrir enlace</a>`:''}${k==='place'&&CALLES&&cityOf(r)?`<button class="btn alt" data-show="${r.id}">Ver en el mapa</button>`:''}<button class="btn alt" data-ed="${r.id}">Editar</button></div></article>`).join(''):'<p class="s">No hay nada que coincida.</p>';
 function vData(){
   return`<div class="top"><h2>Pasar datos a otro teléfono</h2></div>
   <div class="sec"><h3>Enviar</h3><p>Mandá el archivo por WhatsApp o mail, o copiá el texto y pegalo en un chat. Lleva todo: días, notas y lugares.</p><div class="row"><button class="btn" id="exp">Enviar archivo</button><button class="btn alt" id="cpy">Copiar como texto</button></div><textarea id="out" readonly hidden aria-label="Datos para copiar"></textarea></div>
@@ -349,7 +453,7 @@ function render(){
   if(!$('nav').children.length)$('nav').innerHTML=NAV.map(([k,t,p])=>`<button type="button" data-tab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${t}</button>`).join('');
   for(const b of $('nav').children)b.dataset.tab===ui.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
   if(typing){const l=$('list');if(l){const k=ui.tab==='notes'?'note':'place';l.innerHTML=cards(k,all(k).filter(hit).sort((a,b)=>b.u-a.u))}}
-  else $('main').innerHTML=ui.tab==='days'?vDays():ui.tab==='map'?vMap():ui.tab==='notes'?vList('note'):ui.tab==='places'?vList('place'):vData();
+  else{$('main').innerHTML=ui.tab==='days'?vDays():ui.tab==='map'?vMap():ui.tab==='notes'?vList('note'):ui.tab==='places'?vList('place'):vData();mount()}
   status();
 }
 
@@ -362,12 +466,13 @@ const inp=(k,t,v,x='',h='')=>`<label>${t}<input id="f-${k}" value="${esc(v)}" ${
 const area=(k,t,v,h='')=>`<label>${t}<textarea id="f-${k}">${esc(v)}</textarea>${h?`<small>${h}</small>`:''}</label>`;
 const TT={trip:['Fechas del viaje',''],day:['Editar día','Día nuevo'],note:['Editar nota','Nota nueva'],place:['Editar lugar','Lugar nuevo'],stage:['Editar etapa','Etapa nueva']};
 function show(k,r,isNew,vals){
+  if(k==='place'&&!r.c)r={...r,c:cityOf(r)};
   const ds=k==='stage'?days().filter(d=>d.s===r.id&&d.date):[];
   const F={
    trip:()=>`<div class="two">${inp('from','Salida',r.from,'type="date"')}${inp('to','Vuelta',r.to,'type="date"')}</div><p class="s">Si cambiás las fechas, los días que ya tienen algo cargado se conservan.</p>`,
    day:()=>`<div class="two">${inp('date','Fecha',r.date,'type="date"')}${selS(r.s)}</div>${inp('city','Ciudad',r.city)}${area('plan','Plan del día',r.plan,'Una cosa por renglón. Si empieza con la hora, como 10:30, se destaca.')}`,
    note:()=>`${inp('n','Título',r.n)}${area('body','Nota',r.body)}${inp('link','Enlace',r.link,'type="url" inputmode="url"','Opcional. Tiene que empezar con https://')}<div class="two">${selS(r.s)}${selD(r.d)}</div>`,
-   place:()=>`${inp('n','Nombre',r.n)}${inp('addr','Dirección o enlace de Google Maps',r.addr,'','Si la dejás vacía, el mapa busca por el nombre.')}<label>Tipo<select id="f-type">${TYPES.map(t=>opt(t,t,r.type)).join('')}</select></label><div class="two">${selS(r.s)}${selD(r.d)}</div>${area('body','Detalles',r.body)}`,
+   place:()=>`${inp('n','Nombre',r.n)}${inp('addr','Dirección o enlace de Google Maps',r.addr,'','Si la dejás vacía, se busca por el nombre.')}<label>Ciudad<select id="f-c">${opt('','Sin elegir',r.c||'')}${[...new Map([...route().stops.map(s=>[flat(s.n),s.n]),...(r.c?[[flat(r.c),named(flat(r.c))||r.c]]:[])])].map(([v,t])=>opt(v,t,flat(r.c||''))).join('')}</select></label>${CALLES?`<div class="res"><button type="button" class="btn alt" id="busca" style="font-weight:600;justify-self:start">Buscar dónde queda</button><p class="s" id="bst">${has(r)?'Ya está ubicado en el mapa.':'Si no lo buscás, se ubica solo al guardar.'}</p><div class="res" id="bres"></div></div>`:''}<label>Tipo<select id="f-type">${TYPES.map(t=>opt(t,t,r.type)).join('')}</select></label><div class="two">${selS(r.s)}${selD(r.d)}</div>${area('body','Detalles',r.body)}`,
    stage:()=>`${inp('n','Nombre',r.n)}<div class="two">${inp('from','Desde',ds[0]?.date||'','type="date"')}${inp('to','Hasta',ds.at(-1)?.date||'','type="date"')}</div><p class="s">Los días de ese rango pasan a esta etapa. El día de viaje entre dos países queda en la última etapa que guardes.</p>`};
   const del=!isNew&&k!=='trip'&&!(k==='stage'&&base[r.id]);
   $('form').innerHTML=`<div class="dh"><button type="button" id="x">Cancelar</button><b id="dt">${TT[k][+isNew]}</b><button class="ok" type="submit">Guardar</button></div><div class="fs">${F[k]()}<p id="err" role="alert" style="color:var(--bad)"></p>${del?'<div><button type="button" class="btn bad" id="del" style="padding-left:0">Borrar</button></div>':''}</div>`;
@@ -383,17 +488,17 @@ function cancel(){
   if(!f)return;const{k,r,isNew,was}=f,v=val(),ch=JSON.stringify(v)!==JSON.stringify(was);shut();
   if(ch)toast('Cambios descartados',()=>show(k,r,isNew,v));
 }
-function create(k,d){
+function create(k,d,c){
   const s=d?get(d).s:ui.st;
   const r={id:newId(),k,s:s||'',d:d||''};
   for(const x of FIELDS[k])r[x]??='';
-  if(k==='place')r.type='Visita';
+  if(k==='place'){r.type='Visita';const x=route().stops.filter(x=>c?flat(x.n)===c:d?x.day===d||(x.from<=get(d).date&&x.to>=get(d).date):false);if(x.length===1||c){r.c=c||flat(x[0].n);r.s=r.s||x[0]?.s||''}}
   if(k==='stage')r.o=String(Math.max(0,...stages().map(s=>+s.o||0))+1);
   show(k,r,true);
 }
 $('form').addEventListener('submit',e=>{
   e.preventDefault();if(!f)return;
-  const{k,r}=f,v=val(),o={id:r.id,k};
+  const{k}=f,r=get(f.r.id)||f.r,v=val(),o={id:r.id,k};
   for(const x of FIELDS[k])o[x]=(v['f-'+x]??r[x]??'').trim();
   const bad=m=>{$('err').textContent=m};
   if(k!=='day'&&k!=='trip'&&!o.n)return bad(k==='note'?'Poné un título para encontrarla después.':'Falta el nombre.');
@@ -416,12 +521,34 @@ $('form').addEventListener('submit',e=>{
         put(c?{...c,s:o.id}:{id:'d'+t,k:'day',date:t,s:o.id,city:'',plan:''})}
     }
   }
+  let find1=false;
+  if(k==='place'){
+    const w=f.loc||coords(o.addr);
+    if(w){o.lat=w.lat;o.lon=w.lon}
+    else if(!f.isNew&&(o.addr!==r.addr||o.c!==cityOf(r)||(o.n!==r.n&&!o.addr)))o.lat=o.lon='';
+    find1=CALLES&&!has(o)&&!!o.c;
+    if(ui.city&&o.c===ui.city)ui.pick=o.id;
+  }
   put(o);persist();if(k==='day')open.add(o.id);shut();render();toast(localOk||cloud==='ok'?'Guardado':'No se pudo guardar en este teléfono');
+  if(find1)locate1(o);else if(k==='place'&&ui.city&&has(o)&&cm)cm.fly({lat:+o.lat,lon:+o.lon});
 });
 $('dlg').addEventListener('cancel',e=>{e.preventDefault();cancel()});
 $('tb').onclick=()=>{const u=undo;$('toast').hidden=true;undo=null;if(u)u()};
 
 // ---------- enviar y recibir ----------
+async function locate1(o){
+  if(!navigator.onLine)return toast('Guardado. Se ubica en el mapa cuando haya internet.');
+  toast('Guardado. Buscando dónde queda…');
+  try{const l=await lookup(o.n,o.addr,o.c),now=get(o.id);if(!now||has(now))return;
+    if(!l[0]){lost[o.id]=o.n+'|'+o.addr;return toast('No encontré ese lugar. Marcalo a mano en el mapa.',()=>pinOn(o.id),'Marcar')}
+    put({...now,lat:l[0].lat,lon:l[0].lon});persist();if(!$('dlg').open)later();
+    if(ui.city&&cm)cm.fly({lat:+l[0].lat,lon:+l[0].lon});
+    toast('Ubicado: '+l[0].t,()=>showOn(o.id),'Ver');
+  }catch(e){toast('Guardado. No se pudo buscar la ubicación, se reintenta al abrir el mapa.')}
+}
+function showOn(id){const p=get(id),k=p&&cityOf(p);if(!k)return;ui.tab='map';ui.st='';ui.city=k;ui.pick=id;ui.pin='';render();scrollTo(0,0);if(has(p))fly(p);}
+const fly=p=>{const go=()=>cm.fly({lat:+p.lat,lon:+p.lon});if(cm)go();else{const t=setInterval(()=>{if(cm){clearInterval(t);go()}},100);setTimeout(()=>clearInterval(t),8000)}};
+function pinOn(id){const p=get(id);showOn(id);ui.pin=id;render();if(!has(p)&&cm)cm.map.jumpTo({center:center(ui.city),zoom:14});$('cmap')?.scrollIntoView({block:'center'})}
 const pack=()=>JSON.stringify({app:'viaje-europa',v:1,items:Object.values({...base,...items})});
 async function send(){
   const name='viaje-europa.txt',data=pack();
@@ -444,13 +571,28 @@ function take(t){
 }
 
 document.addEventListener('click',e=>{
-  const b=e.target.closest('button,[data-go]');if(!b)return;const d=b.dataset;
-  if(d.tab){ui.tab=d.tab;ui.q='';render();scrollTo(0,0)}
-  else if(d.st){ui.st=ui.st===d.st?'':d.st;if(ui.tab==='data')ui.tab='days';render();document.querySelector(`[data-st="${d.st}"]`)?.focus({preventScroll:true})}
-  else if(d.go){ui.tab='days';ui.st='';open.add(d.go);render();document.querySelector(`[data-open="${d.go}"]`)?.scrollIntoView({block:'center'})}
+  const b=e.target.closest('button,[data-go],[data-city],g[data-st]');if(!b)return;const d=b.dataset;
+  if(d.tab){ui.tab=d.tab;ui.city=ui.pick=ui.pin='';shown='';ui.q='';render();scrollTo(0,0)}
+  else if(d.st){ui.city=ui.pick=ui.pin='';shown='';ui.st=ui.st===d.st?'':d.st;if(ui.tab==='data')ui.tab='days';render();document.querySelector(`[data-st="${d.st}"]`)?.focus({preventScroll:true})}
+  else if('city' in d){ui.city=d.city;ui.pick=ui.pin='';shown='';render();$('main').scrollIntoView({block:'start'})}
+  else if(d.pick){const p=get(d.pick);ui.pick=d.pick;ui.pin='';render();$('cmap').scrollIntoView({block:'start'});if(p&&has(p))fly(p);else if(p)pinOn(p.id)}
+  else if(d.show)showOn(d.show);
+  else if(d.pin)pinOn(d.pin);
+  else if(b.id==='pinx'){ui.pin='';render()}
+  else if(b.id==='pinok'){const c=cm&&cm.map.getCenter(),p=get(ui.pin);if(c&&p){put({...p,c:p.c||ui.city,lat:c.lat.toFixed(6),lon:c.lng.toFixed(6)});persist();ui.pick=p.id;ui.pin='';render();toast('Punto guardado')}}
+  else if(b.id==='bajar')bajar(ui.city);
+  else if(b.id==='busca'){
+    const v=val(),w=coords(v['f-addr']),F=f;if(w){f.loc=w;$('bst').textContent='Ubicado con el enlace.';return}
+    if(!v['f-n']&&!v['f-addr']){$('bst').textContent='Escribí primero el nombre.';return}
+    if(!navigator.onLine){$('bst').textContent='Para buscar hace falta internet.';return}
+    $('bst').textContent='Buscando…';
+    lookup(v['f-n'],v['f-addr'],v['f-c']).then(l=>{if(f!==F)return;f.res=l;$('bst').textContent=l.length?'Elegí cuál es:':'No encontré nada. Probá con otro nombre, o guardalo y marcalo a mano en el mapa.';$('bres').innerHTML=l.map((x,i)=>`<button type="button" data-loc="${i}" aria-pressed="false">${esc(x.t)}</button>`).join('')},()=>{if(f===F)$('bst').textContent='No se pudo buscar. Probá de nuevo en un rato.'});
+  }
+  else if(d.loc){f.loc=f.res[+d.loc];for(const x of $('bres').children)x.setAttribute('aria-pressed',x===b);$('bst').textContent='Listo, ubicado. Tocá Guardar.'}
+  else if(d.go){ui.city='';ui.tab='days';ui.st='';open.add(d.go);render();document.querySelector(`[data-open="${d.go}"]`)?.scrollIntoView({block:'center'})}
   else if(d.open){open.has(d.open)?open.delete(d.open):open.add(d.open);render();document.querySelector(`[data-open="${d.open}"]`)?.focus({preventScroll:true})}
   else if(d.ed){const r=get(d.ed);if(r)show(r.k,r,false)}
-  else if(d.new)create(d.new,d.d);
+  else if(d.new)create(d.new,d.d,d.c);
   else if(b.id==='x')cancel();
   else if(b.id==='del'){
     const r=f.r,old=get(r.id);
@@ -464,7 +606,7 @@ document.addEventListener('change',async e=>{if(e.target.id==='fil'&&e.target.fi
   if(e.target.id==='f-d'){const d=get(e.target.value);if(d&&d.s&&!$('f-s').value)$('f-s').value=d.s}});
 addEventListener('storage',e=>{if(e.key===KEY){read();render()}});
 addEventListener('online',()=>push());
-let mw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==mw){mw=innerWidth;if(ui.tab==='map')render()}});
+let mw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==mw){mw=innerWidth;if(ui.tab==='map')later()}});
 addEventListener('nuevaversion',()=>toast('Hay una versión nueva',()=>location.reload(),'Actualizar'));
 addEventListener('visibilitychange',()=>{if(!document.hidden)later()});
 
